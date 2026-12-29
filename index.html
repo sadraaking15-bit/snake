@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مار سیب‌خور</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;min-height:100vh;background:#07130c;color:#eafff0;font-family:Tahoma,sans-serif;text-align:center;touch-action:none;user-select:none}
+p{margin:0;padding:12px;font-size:20px}
+canvas{width:94vw;max-width:60vh;border:2px solid #39ff7a;border-radius:14px}
+button{display:block;margin:14px auto;padding:12px 40px;font-size:20px;border-radius:14px;border:0;background:#39ff7a}
+</style>
+</head>
+<body>
+<p id="info">دکمه شروع رو بزن، بعد انگشتت رو بکش</p>
+<canvas id="c" width="400" height="400"></canvas>
+<button id="start">شروع</button>
+<script>
+const x=document.getElementById('c').getContext('2d'),info=document.getElementById('info'),N=16,S=25;
+let snake,dir,next,apple,score,timer,from;
+function place(){do{apple=[Math.random()*N|0,Math.random()*N|0]}while(snake.some(p=>p[0]==apple[0]&&p[1]==apple[1]))}
+function reset(){snake=[[5,8],[4,8],[3,8]];dir=next=[1,0];score=0;place()}
+function draw(){
+x.clearRect(0,0,400,400);
+x.font='24px serif';x.textAlign='center';x.textBaseline='middle';
+x.fillText('🍎',apple[0]*S+12,apple[1]*S+14);
+x.lineCap=x.lineJoin='round';x.strokeStyle='#39d96a';x.lineWidth=Math.min(15+score,31);
+x.beginPath();snake.forEach((p,i)=>x[i?'lineTo':'moveTo'](p[0]*S+12,p[1]*S+12));x.stroke();
+x.fillStyle='#fff';x.beginPath();x.arc(snake[0][0]*S+12,snake[0][1]*S+12,5,0,7);x.fill();
+}
+function step(){
+dir=next;
+const h=[snake[0][0]+dir[0],snake[0][1]+dir[1]],eat=h[0]==apple[0]&&h[1]==apple[1];
+const body=eat?snake:snake.slice(0,-1);
+if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||body.some(p=>p[0]==h[0]&&p[1]==h[1])){
+clearInterval(timer);timer=0;info.textContent='باختی! امتیازت: '+score;return}
+snake=[h,...body];
+if(eat){score++;place();info.textContent='امتیاز: '+score}
+draw();
+}
+document.getElementById('start').onclick=()=>{clearInterval(timer);reset();draw();info.textContent='امتیاز: 0';timer=setInterval(step,180)};
+addEventListener('pointerdown',e=>from=[e.clientX,e.clientY]);
+addEventListener('pointerup',()=>from=null);
+addEventListener('pointercancel',()=>from=null);
+addEventListener('pointermove',e=>{
+if(!from||!timer)return;
+const a=e.clientX-from[0],b=e.clientY-from[1];
+if(Math.hypot(a,b)<18)return;
+const d=Math.abs(a)>Math.abs(b)?[Math.sign(a),0]:[0,Math.sign(b)];
+if(d[0]!=-dir[0]||d[1]!=-dir[1])next=d;
+from=[e.clientX,e.clientY];
+});
+reset();draw();
+const tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();if(tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes()}
+</script>
+</body>
+</html>
